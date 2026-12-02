@@ -21,6 +21,8 @@ function App() {
   const [title, setTitle] = useState('');
   const [deleted, setDeleted] = useState<{ task: Task; index: number } | null>(null);
   const [filter, setFilter] = useState<Status | 'all'>('all');
+  const [search, setSearch] = useState('');
+  const matchingTasks = tasks.filter(task => task.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(tasks)); }, [tasks]);
 
   useEffect(() => {
@@ -58,10 +60,12 @@ function App() {
       <main className="main"><div className="heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / 01</div><h1>Мои задачи<span>.</span></h1><p>Все ваши планы и дела в одном месте.</p></div><div className="summary"><strong>{tasks.filter(task => task.status !== 'done').length}</strong><span>Активных задач</span><strong>{tasks.filter(task => task.status === 'done').length}</strong><span>Выполнено</span></div></div>
         <div className="tabs"><span>☰ &nbsp; Список</span></div>
         <form className="form" onSubmit={addTask}><input aria-label="Название новой задачи" placeholder="Добавить задачу..." maxLength={200} value={title} onChange={event => setTitle(event.target.value)} /><button type="submit">Добавить</button></form>
+        <input className="search" type="search" aria-label="Поиск задач" placeholder="Поиск задач..." value={search} onChange={event => setSearch(event.target.value)} />
         <nav className="filters" aria-label="Фильтр статуса">{(['all', ...Object.keys(statuses)] as (Status | 'all')[]).map(status => <button key={status} type="button" className={filter === status ? 'selected' : ''} aria-pressed={filter === status} onClick={() => setFilter(status)}>{status === 'all' ? 'Все' : statuses[status]}</button>)}</nav>
         <label className="mobile-filter">Статус <select aria-label="Фильтр статуса" value={filter} onChange={event => setFilter(event.target.value as Status | 'all')}><option value="all">Все</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {search.trim() && !matchingTasks.some(task => filter === 'all' || task.status === filter) && <p className="empty" role="status">Задачи не найдены</p>}
         {(Object.keys(statuses) as Status[]).filter(status => filter === 'all' || filter === status).map(status => {
-          const group = tasks.filter(task => task.status === status);
+          const group = matchingTasks.filter(task => task.status === status);
           return <section className="group" aria-label={statuses[status]} key={status}><div className="group-heading"><h2><i className={`status-${status}`} />{statuses[status]}</h2><span className="count">{group.length}</span></div>{group.length ? <ul>{group.map(task => <li key={task.id}><span className="task-circle" /> <span className="task-title">{task.title}</span><select aria-label={`Статус задачи ${task.title}`} value={task.status} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, status: event.target.value as Status } : item))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><span className="priority">Обычный</span><button type="button" className="delete-task" aria-label="Удалить задачу" onClick={() => deleteTask(task)}>×</button></li>)}</ul> : <p className="empty">Здесь пока нет задач</p>}</section>;
         })}
         {deleted && <div className="undo-notice" role="status">Задача удалена <button type="button" onClick={undoDelete}>Отменить</button></div>}
