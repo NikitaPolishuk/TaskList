@@ -4,7 +4,10 @@ import './style.css';
 
 const statuses = { backlog: 'Бэклог', progress: 'В разработке', review: 'На проверке', done: 'Выполнено' } as const;
 type Status = keyof typeof statuses;
-type Task = { id: string; title: string; status: Status; priority: 'normal'; createdAt: number };
+const priorities = { urgent: 'Срочный', high: 'Высокий', normal: 'Обычный', low: 'Низкий' } as const;
+type Priority = keyof typeof priorities;
+type Task = { id: string; title: string; status: Status; priority: Priority; createdAt: number };
+const priorityOrder: Priority[] = ['urgent', 'high', 'normal', 'low'];
 const storageKey = 'tasklist.tasks';
 
 function loadTasks(): Task[] {
@@ -65,8 +68,8 @@ function App() {
         <label className="mobile-filter">Статус <select aria-label="Фильтр статуса" value={filter} onChange={event => setFilter(event.target.value as Status | 'all')}><option value="all">Все</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         {search.trim() && !matchingTasks.some(task => filter === 'all' || task.status === filter) && <p className="empty" role="status">Задачи не найдены</p>}
         {(Object.keys(statuses) as Status[]).filter(status => filter === 'all' || filter === status).map(status => {
-          const group = matchingTasks.filter(task => task.status === status);
-          return <section className="group" aria-label={statuses[status]} key={status}><div className="group-heading"><h2><i className={`status-${status}`} />{statuses[status]}</h2><span className="count">{group.length}</span></div>{group.length ? <ul>{group.map(task => <li key={task.id}><span className="task-circle" /> <span className="task-title">{task.title}</span><select aria-label={`Статус задачи ${task.title}`} value={task.status} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, status: event.target.value as Status } : item))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><span className="priority">Обычный</span><button type="button" className="delete-task" aria-label="Удалить задачу" onClick={() => deleteTask(task)}>×</button></li>)}</ul> : <p className="empty">Здесь пока нет задач</p>}</section>;
+          const group = matchingTasks.filter(task => task.status === status).sort((a, b) => priorityOrder.indexOf(a.priority) - priorityOrder.indexOf(b.priority));
+          return <section className="group" aria-label={statuses[status]} key={status}><div className="group-heading"><h2><i className={`status-${status}`} />{statuses[status]}</h2><span className="count">{group.length}</span></div>{group.length ? <ul>{group.map(task => <li key={task.id}><span className="task-circle" /> <span className="task-title">{task.title}</span><select aria-label={`Статус задачи ${task.title}`} value={task.status} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, status: event.target.value as Status } : item))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><select className={`priority priority-${task.priority}`} aria-label={`Приоритет задачи ${task.title}`} value={task.priority} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, priority: event.target.value as Priority } : item))}>{Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><button type="button" className="delete-task" aria-label="Удалить задачу" onClick={() => deleteTask(task)}>×</button></li>)}</ul> : <p className="empty">Здесь пока нет задач</p>}</section>;
         })}
         {deleted && <div className="undo-notice" role="status">Задача удалена <button type="button" onClick={undoDelete}>Отменить</button></div>}
         <p className="tip">Задачи хранятся локально в вашем браузере.</p>
