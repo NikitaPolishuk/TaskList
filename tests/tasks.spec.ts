@@ -62,6 +62,29 @@ test('удаление можно отменить, а после истечен
   await expect(task).toHaveCount(0);
 });
 
+test('поиск по названию сочетается с фильтром и не изменяет задачи', async ({ page }) => {
+  await page.goto('/');
+  for (const title of ['Годовой отчёт', 'Отчёт команды', 'План']) {
+    await page.getByRole('textbox', { name: 'Название новой задачи' }).fill(title);
+    await page.getByRole('button', { name: 'Добавить' }).click();
+  }
+  await page.getByRole('combobox', { name: 'Статус задачи Отчёт команды' }).selectOption({ label: 'На проверке' });
+  const search = page.getByRole('searchbox', { name: 'Поиск задач' });
+  await search.fill('ОТЧЁТ');
+  await expect(page.getByText('Годовой отчёт', { exact: true })).toBeVisible();
+  await expect(page.getByText('Отчёт команды', { exact: true })).toBeVisible();
+  await expect(page.getByText('План', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'На проверке', exact: true }).click();
+  await expect(page.getByText('Годовой отчёт', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Отчёт команды', { exact: true })).toBeVisible();
+  await search.fill('несуществующее');
+  await expect(page.getByText('Задачи не найдены')).toBeVisible();
+  await page.reload();
+  for (const title of ['Годовой отчёт', 'Отчёт команды', 'План']) {
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+  }
+});
+
 test('приоритеты сортируют задачи внутри групп и сохраняются после перезагрузки', async ({ page }) => {
   await page.goto('/');
   for (const title of ['Первая', 'Вторая', 'Третья', 'Четвёртая']) {

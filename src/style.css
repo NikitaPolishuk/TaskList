@@ -7,6 +7,7 @@
 .undo-notice { position: fixed; bottom: 24px; right: 24px; z-index: 10; padding: 14px 18px; border-radius: 10px; background: #202b45; color: white; box-shadow: 0 8px 24px #17233c33; }
 .undo-notice button { border: 0; background: transparent; color: #91b6ff; font-weight: 700; cursor: pointer; margin-left: 16px; }
 
+.search{display:block;width:100%;margin-top:20px;padding:12px 14px;border:1px solid #e4e9f2;border-radius:8px;background:#fff;color:#202b43;font:inherit;font-size:14px}
 .group select.priority-urgent{color:#bd3434;background:#fff0f0}.group select.priority-high{color:#ae650c;background:#fff4e5}.group select.priority-normal{color:#5276ee;background:#edf2ff}.group select.priority-low{color:#687588;background:#f0f2f5}
 
 .rename-task{border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:0}.inline-title{min-width:0;font:inherit;padding:5px;border:1px solid #5276ee;border-radius:4px}
