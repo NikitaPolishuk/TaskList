@@ -79,3 +79,47 @@ test('приоритеты сортируют задачи внутри груп
   await expect(backlog.getByRole('listitem').locator('.task-title')).toHaveText(['Первая', 'Вторая', 'Четвёртая', 'Третья']);
   await expect(page.getByRole('combobox', { name: 'Приоритет задачи Первая' })).toHaveValue('urgent');
 });
+
+test('название редактируется в строке с сохранением и отменой', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'Название новой задачи' }).fill('Черновик');
+  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await page.getByRole('button', { name: 'Переименовать задачу Черновик' }).click();
+  const editor = page.getByRole('textbox', { name: 'Название задачи' });
+  await editor.fill('Отмена');
+  await editor.press('Escape');
+  await expect(page.getByText('Черновик', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Переименовать задачу Черновик' }).click();
+  await editor.fill('Готово');
+  await editor.press('Enter');
+  await page.reload();
+  await expect(page.getByText('Готово', { exact: true })).toBeVisible();
+});
+
+test('окно создаёт и редактирует задачу и отменяет изменения', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('region', { name: 'Бэклог' }).getByRole('button', { name: 'Создать задачу' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Статус')).toHaveValue('backlog');
+  await expect(dialog.getByLabel('Приоритет')).toHaveValue('normal');
+  await dialog.getByLabel('Название').fill('   ');
+  await expect(dialog.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  await dialog.getByLabel('Название').fill('Задача в окне');
+  await dialog.getByLabel('Статус').selectOption('review');
+  await dialog.getByLabel('Приоритет').selectOption('high');
+  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  const task = page.getByRole('listitem').filter({ hasText: 'Задача в окне' });
+  await expect(page.getByRole('region', { name: 'На проверке' }).getByText('Задача в окне')).toBeVisible();
+  await task.getByRole('button', { name: 'Настройки задачи' }).click();
+  await dialog.getByLabel('Название').fill('Отменённое изменение');
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(task).toBeVisible();
+  await task.getByRole('button', { name: 'Настройки задачи' }).click();
+  await dialog.getByLabel('Название').fill('Обновлено');
+  await dialog.getByLabel('Статус').selectOption('done');
+  await dialog.getByLabel('Приоритет').selectOption('urgent');
+  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Выполнено' }).getByText('Обновлено')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Приоритет задачи Обновлено' })).toHaveValue('urgent');
+});
