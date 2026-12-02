@@ -21,7 +21,7 @@ npm run test:e2e
 
 ## Публикация
 
-Адрес GitHub Pages: [https://nikitapolishuk.github.io/TaskList/](https://nikitapolishuk.github.io/TaskList/). GitHub Pages настроен с источником GitHub Actions; публикация ожидает обновления ветки `main` и пока не подтверждена. Workflow `.github/workflows/pages.yml` собирает и развёртывает приложение при обновлении `main`.
+Адрес GitHub Pages: [https://nikitapolishuk.github.io/TaskList/](https://nikitapolishuk.github.io/TaskList/). GitHub Pages использует GitHub Actions: workflow `.github/workflows/pages.yml` собирает и развёртывает приложение при обновлении ветки `dev`.
 
 ## AI-инструменты
 
