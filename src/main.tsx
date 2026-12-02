@@ -2,7 +2,9 @@ import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-type Task = { id: string; title: string; status: 'backlog'; priority: 'normal'; createdAt: number };
+const statuses = { backlog: 'Бэклог', progress: 'В разработке', review: 'На проверке', done: 'Выполнено' } as const;
+type Status = keyof typeof statuses;
+type Task = { id: string; title: string; status: Status; priority: 'normal'; createdAt: number };
 const storageKey = 'tasklist.tasks';
 
 function loadTasks(): Task[] {
@@ -17,6 +19,7 @@ function loadTasks(): Task[] {
 function App() {
   const [tasks, setTasks] = useState<Task[]>(loadTasks);
   const [title, setTitle] = useState('');
+  const [filter, setFilter] = useState<Status | 'all'>('all');
   useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(tasks)); }, [tasks]);
 
   function addTask(event: FormEvent) {
@@ -30,10 +33,15 @@ function App() {
   return <div className="shell">
     <aside className="sidebar"><div className="brand">tasks<span>.</span></div><div className="workspace-name">РАБОЧЕЕ ПРОСТРАНСТВО</div><div className="nav-item">▤ <span>Мои задачи</span></div><p className="side-bottom"><strong>Всё под контролем.</strong><br />Ваши задачи сохраняются в этом браузере.</p></aside>
     <div className="content"><header className="topbar">Рабочее пространство <span>/</span> <b>Мои задачи</b><div className="profile" aria-label="Рабочее пространство">✓</div></header>
-      <main className="main"><div className="heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / 01</div><h1>Мои задачи<span>.</span></h1><p>Все ваши планы и дела в одном месте.</p></div><div className="summary"><strong>{tasks.length}</strong><span>Активных задач</span></div></div>
+      <main className="main"><div className="heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / 01</div><h1>Мои задачи<span>.</span></h1><p>Все ваши планы и дела в одном месте.</p></div><div className="summary"><strong>{tasks.filter(task => task.status !== 'done').length}</strong><span>Активных задач</span><strong>{tasks.filter(task => task.status === 'done').length}</strong><span>Выполнено</span></div></div>
         <div className="tabs"><span>☰ &nbsp; Список</span></div>
         <form className="form" onSubmit={addTask}><input aria-label="Название новой задачи" placeholder="Добавить задачу..." maxLength={200} value={title} onChange={event => setTitle(event.target.value)} /><button type="submit">Добавить</button></form>
-        <section className="group" aria-label="Бэклог"><div className="group-heading"><h2><i />Бэклог</h2><span className="count">{tasks.length}</span></div>{tasks.length ? <ul>{tasks.map(task => <li key={task.id}><span className="task-circle" /> <span className="task-title">{task.title}</span><span className="priority">Обычный</span></li>)}</ul> : <p className="empty">Здесь пока нет задач</p>}</section>
+        <nav className="filters" aria-label="Фильтр статуса">{(['all', ...Object.keys(statuses)] as (Status | 'all')[]).map(status => <button key={status} type="button" className={filter === status ? 'selected' : ''} aria-pressed={filter === status} onClick={() => setFilter(status)}>{status === 'all' ? 'Все' : statuses[status]}</button>)}</nav>
+        <label className="mobile-filter">Статус <select aria-label="Фильтр статуса" value={filter} onChange={event => setFilter(event.target.value as Status | 'all')}><option value="all">Все</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {(Object.keys(statuses) as Status[]).filter(status => filter === 'all' || filter === status).map(status => {
+          const group = tasks.filter(task => task.status === status);
+          return <section className="group" aria-label={statuses[status]} key={status}><div className="group-heading"><h2><i className={`status-${status}`} />{statuses[status]}</h2><span className="count">{group.length}</span></div>{group.length ? <ul>{group.map(task => <li key={task.id}><span className="task-circle" /> <span className="task-title">{task.title}</span><select aria-label={`Статус задачи ${task.title}`} value={task.status} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, status: event.target.value as Status } : item))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><span className="priority">Обычный</span></li>)}</ul> : <p className="empty">Здесь пока нет задач</p>}</section>;
+        })}
         <p className="tip">Задачи хранятся локально в вашем браузере.</p>
       </main></div></div>;
 }
