@@ -6,3 +6,5 @@
 .delete-task:hover { color: #d34242; }
 .undo-notice { position: fixed; bottom: 24px; right: 24px; z-index: 10; padding: 14px 18px; border-radius: 10px; background: #202b45; color: white; box-shadow: 0 8px 24px #17233c33; }
 .undo-notice button { border: 0; background: transparent; color: #91b6ff; font-weight: 700; cursor: pointer; margin-left: 16px; }
+
+.group select.priority-urgent{color:#bd3434;background:#fff0f0}.group select.priority-high{color:#ae650c;background:#fff4e5}.group select.priority-normal{color:#5276ee;background:#edf2ff}.group select.priority-low{color:#687588;background:#f0f2f5}

@@ -6,10 +6,10 @@ test('быстрое добавление сохраняет задачу с д�
   await page.getByRole('button', { name: 'Добавить' }).click();
   const backlog = page.getByRole('region', { name: 'Бэклог' });
   await expect(backlog.getByText('Подготовить отчёт')).toBeVisible();
-  await expect(backlog.getByText('Обычный')).toBeVisible();
+  await expect(backlog.getByRole('combobox', { name: 'Приоритет задачи Подготовить отчёт' })).toHaveValue('normal');
   await page.reload();
   await expect(backlog.getByText('Подготовить отчёт')).toBeVisible();
-  await expect(backlog.getByText('Обычный')).toBeVisible();
+  await expect(backlog.getByRole('combobox', { name: 'Приоритет задачи Подготовить отчёт' })).toHaveValue('normal');
 });
 
 test('статусы группируют задачи, фильтруют их и сохраняются', async ({ page }) => {
@@ -55,9 +55,27 @@ test('удаление можно отменить, а после истечен
   await expect(task).toHaveCount(0);
   await page.getByRole('button', { name: 'Отменить' }).click();
   await expect(task).toBeVisible();
-  await expect(task.getByText('Обычный')).toBeVisible();
+  await expect(task.getByRole('combobox', { name: 'Приоритет задачи Подготовить отчёт' })).toHaveValue('normal');
   await task.getByRole('button', { name: 'Удалить задачу' }).click();
   await expect(page.getByRole('button', { name: 'Отменить' })).toBeHidden({ timeout: 7000 });
   await page.reload();
   await expect(task).toHaveCount(0);
+});
+
+test('приоритеты сортируют задачи внутри групп и сохраняются после перезагрузки', async ({ page }) => {
+  await page.goto('/');
+  for (const title of ['Первая', 'Вторая', 'Третья', 'Четвёртая']) {
+    await page.getByRole('textbox', { name: 'Название новой задачи' }).fill(title);
+    await page.getByRole('button', { name: 'Добавить' }).click();
+  }
+  await page.getByRole('combobox', { name: 'Приоритет задачи Вторая' }).selectOption({ label: 'Срочный' });
+  await page.getByRole('combobox', { name: 'Приоритет задачи Четвёртая' }).selectOption({ label: 'Высокий' });
+  await page.getByRole('combobox', { name: 'Приоритет задачи Третья' }).selectOption({ label: 'Низкий' });
+  const backlog = page.getByRole('region', { name: 'Бэклог' });
+  await expect(backlog.getByRole('listitem').locator('.task-title')).toHaveText(['Вторая', 'Четвёртая', 'Первая', 'Третья']);
+  await page.getByRole('combobox', { name: 'Приоритет задачи Первая' }).selectOption({ label: 'Срочный' });
+  await expect(backlog.getByRole('listitem').locator('.task-title')).toHaveText(['Первая', 'Вторая', 'Четвёртая', 'Третья']);
+  await page.reload();
+  await expect(backlog.getByRole('listitem').locator('.task-title')).toHaveText(['Первая', 'Вторая', 'Четвёртая', 'Третья']);
+  await expect(page.getByRole('combobox', { name: 'Приоритет задачи Первая' })).toHaveValue('urgent');
 });
